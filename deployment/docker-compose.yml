@@ -1,0 +1,38 @@
+name: homelab-chat
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.13.5
+    restart: unless-stopped
+    container_name: homelab-open-webui
+    environment:
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_SIGNUP: "false"  # admin created 2026-12-01; signups closed
+      ENABLE_OAUTH_PERSISTENT_CONFIG: "true"  # admin-UI edits to SSO persist in the DB
+      WEBUI_AUTH: "true"
+      # Authentik SSO — client "open-webui" (secret: .env + ~/homelab/authentik/CLIENTS.txt)
+      ENABLE_OAUTH: "true"
+      ENABLE_OAUTH_SIGNUP: "true"
+      OAUTH_MERGE_ACCOUNTS_BY_EMAIL: "true"
+      OAUTH_PROVIDER_NAME: "Authentik"
+      OPENID_PROVIDER_URL: "https://auth.lexitools.tech/application/o/open-webui/.well-known/openid-configuration"
+      OAUTH_CLIENT_ID: ""
+      OAUTH_CLIENT_SECRET: ""
+      OPENID_REDIRECT_URI: "https://chat.lexitools.tech/oauth/oidc/callback"
+      OAUTH_SCOPES: "openid email profile"
+      OAUTH_USERNAME_CLAIM: "preferred_username"
+      OAUTH_EMAIL_CLAIM: "email"
+    volumes:
+      - open-webui-data:/app/backend/data
+    networks: [homelab]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: homelab
+      traefik.http.routers.openwebui.rule: "Host(`chat.lexitools.tech`)"
+      traefik.http.routers.openwebui.entrypoints: web
+      traefik.http.routers.openwebui.service: openwebui
+      traefik.http.services.openwebui.loadbalancer.server.port: "8080"
+networks:
+  homelab:
+    external: true
+volumes:
+  open-webui-data:
